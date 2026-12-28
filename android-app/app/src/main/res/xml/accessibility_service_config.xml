@@ -5,5 +5,5 @@
     android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="250"
-    android:packageNames="com.ubercab.driver,com.ubercab.eats,com.didiglobal.driver,com.cabify.driver,sinet.startup.inDriver,com.wareclouds.clouder" />
+    android:notificationTimeout="300"
+    android:packageNames="com.ubercab.driver,com.ubercab.eats,com.didiglobal.driver,com.cabify.driver,sinet.startup.inDriver,com.rappi.rappitendero,com.grability.rappi,com.logistics.rider.pedidosya,com.wareclouds.clouder" />
