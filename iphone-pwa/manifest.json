@@ -1,0 +1,19 @@
+{
+  "name": "Mi Ruta Rentable",
+  "short_name": "RutaRentable",
+  "description": "Copiloto financiero personal y gratuito para conductores de Uber, DiDi, Cabify e inDrive.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
