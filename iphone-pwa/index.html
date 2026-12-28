@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RutaRentable" />
+  <title>Mi Ruta Rentable</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>Mi Ruta Rentable</h1>
+        <p class="subtitle">Chile (CLP) · Uber · Uber Eats · DiDi · Wareclouds</p>
+      </div>
+      <div class="badge-currency" id="currencyBadge">CLP $</div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: SEMÁFORO -->
+      <section id="tab-calc" class="tab active">
+        <!-- Tarjeta principal del semáforo -->
+        <div class="signal-card neutral" id="signalCard">
+          <div class="signal-header">
+            <div class="lights" aria-hidden="true">
+              <span class="light red" id="lightRed"></span>
+              <span class="light yellow" id="lightYellow"></span>
+              <span class="light green" id="lightGreen"></span>
+            </div>
+            <div class="signal-title">
+              <span class="signal-status" id="signalStatus">LISTO</span>
+              <span class="signal-reason" id="signalReason">Ingresa datos o pega el texto de la oferta</span>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Neto / km</span>
+              <strong class="metric-value" id="resPerKm">$0</strong>
+              <span class="metric-target" id="targetPerKm">Meta: $0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Neto / hora</span>
+              <strong class="metric-value" id="resPerHour">$0</strong>
+              <span class="metric-target" id="targetPerHour">Meta: $0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Ganancia neta</span>
+              <strong class="metric-value" id="resNet">$0</strong>
+              <span class="metric-target" id="resCosts">Costo: $0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Total viaje</span>
+              <strong class="metric-value" id="resTotalDist">0 km</strong>
+              <span class="metric-target" id="resTotalTime">0 min</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pegar / OCR rápido -->
+        <div class="card">
+          <div class="card-row-between">
+            <label for="rawOffer" class="card-title">Pegar oferta (o OCR de Atajo iOS)</label>
+            <button type="button" class="btn-ghost" id="btnPaste">Pegar</button>
+          </div>
+          <textarea id="rawOffer" rows="2" placeholder="Ej: $4.500 · 5 min (2,1 km) de recogida · 12 min (6,4 km)"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary" id="btnParse">Analizar texto</button>
+            <button type="button" class="btn-ghost" id="btnClear">Limpiar</button>
+          </div>
+        </div>
+
+        <!-- Ingreso manual rápido -->
+        <div class="card">
+          <div class="card-row-between">
+            <span class="card-title">Datos del viaje</span>
+            <select id="platformSelect" class="inline-select" aria-label="Plataforma">
+              <option value="Uber">Uber</option>
+              <option value="Uber Eats">Uber Eats</option>
+              <option value="DiDi">DiDi</option>
+              <option value="Wareclouds (Clouder)">Wareclouds / Clouder</option>
+              <option value="Otra">Otra</option>
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <label class="field full">
+              <span>Tarifa ofrecida (<em id="fareCurrency">$</em>)</span>
+              <input type="number" id="inFare" inputmode="decimal" step="any" placeholder="0" />
+            </label>
+            <label class="field">
+              <span>Recogida (km)</span>
+              <input type="number" id="inPickupKm" inputmode="decimal" step="0.1" placeholder="0" />
+            </label>
+            <label class="field">
+              <span>Recogida (min)</span>
+              <input type="number" id="inPickupMin" inputmode="decimal" step="1" placeholder="0" />
+            </label>
+            <label class="field">
+              <span>Viaje (km)</span>
+              <input type="number" id="inTripKm" inputmode="decimal" step="0.1" placeholder="0" />
+            </label>
+            <label class="field">
+              <span>Viaje (min)</span>
+              <input type="number" id="inTripMin" inputmode="decimal" step="1" placeholder="0" />
+            </label>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnSaveTrip">Guardar en mi historial</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: HISTORIAL -->
+      <section id="tab-history" class="tab">
+        <div class="card summary-card">
+          <span class="card-title">Resumen de hoy</span>
+          <div class="metrics-grid compact">
+            <div class="metric">
+              <span class="metric-label">Viajes</span>
+              <strong class="metric-value" id="todayCount">0</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Neto hoy</span>
+              <strong class="metric-value" id="todayNet">$0</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Km totales</span>
+              <strong class="metric-value" id="todayKm">0 km</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Prom. / km</span>
+              <strong class="metric-value" id="todayAvgKm">$0</strong>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-secondary" id="btnExportCsv">Exportar CSV</button>
+            <button type="button" class="btn-danger-ghost" id="btnClearHistory">Borrar historial</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Viajes guardados</span>
+          <div id="tripList" class="trip-list">
+            <p class="empty-msg">Aún no has guardado viajes.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: METAS Y COSTOS -->
+      <section id="tab-settings" class="tab">
+        <div class="card">
+          <span class="card-title">Moneda y país (valores sugeridos)</span>
+          <label class="field full">
+            <span>Selecciona tu moneda</span>
+            <select id="setPreset">
+              <option value="CLP">Chile — CLP ($)</option>
+              <option value="ARS">Argentina — ARS ($)</option>
+              <option value="MXN">México — MXN ($)</option>
+              <option value="COP">Colombia — COP ($)</option>
+              <option value="PEN">Perú — PEN (S/)</option>
+              <option value="UYU">Uruguay — UYU ($)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Metas mínimas (Semáforo 🟢)</span>
+          <div class="form-grid">
+            <label class="field">
+              <span>Mínimo / km</span>
+              <input type="number" id="setMinPerKm" inputmode="decimal" step="any" />
+            </label>
+            <label class="field">
+              <span>Mínimo / hora</span>
+              <input type="number" id="setMinPerHour" inputmode="decimal" step="any" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Costos de tu vehículo</span>
+          <div class="form-grid">
+            <label class="field">
+              <span>Precio combustible / L</span>
+              <input type="number" id="setFuelPrice" inputmode="decimal" step="any" />
+            </label>
+            <label class="field">
+              <span>Consumo (km / L)</span>
+              <input type="number" id="setFuelKmPerL" inputmode="decimal" step="0.1" />
+            </label>
+            <label class="field">
+              <span>Desgaste extra / km</span>
+              <input type="number" id="setWearPerKm" inputmode="decimal" step="any" />
+            </label>
+            <label class="field">
+              <span>Comisión app (%)</span>
+              <input type="number" id="setCommission" inputmode="decimal" step="0.5" placeholder="0" />
+            </label>
+          </div>
+          <p class="helper-text" id="costPreview">Costo total por km: $0/km</p>
+          <p class="helper-text">Nota: Uber/DiDi suelen mostrar ya tu ganancia neta de comisión. Deja <strong>Comisión 0%</strong> si el monto ya viene descontado.</p>
+          <button type="button" class="btn-primary" id="btnSaveSettings">Guardar configuración</button>
+        </div>
+      </section>
+
+      <!-- TAB 4: GUÍA ATAJO iOS -->
+      <section id="tab-ios" class="tab">
+        <div class="card">
+          <span class="card-title">Instalar en tu iPhone 13</span>
+          <ol class="steps">
+            <li>Abre esta app en <strong>Safari</strong>.</li>
+            <li>Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+            <li>Elige <strong>"Agregar a pantalla de inicio"</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Activar "Tocar atrás" + OCR (gratis)</span>
+          <ol class="steps">
+            <li>Abre la app <strong>Atajos</strong> en tu iPhone 13 y crea un atajo llamado <strong>Evaluar Viaje</strong>.</li>
+            <li>Agrega la acción <strong>Tomar captura de pantalla</strong>.</li>
+            <li>Agrega <strong>Extraer texto de la imagen</strong> (OCR nativo de iOS).</li>
+            <li>Agrega <strong>Codificar URL</strong> sobre el texto extraído.</li>
+            <li>Agrega <strong>Abrir URL</strong> apuntando a tu app:
+              <code class="code-block" id="shortcutUrlSample">./index.html?text=[Texto codificado]</code>
+            </li>
+            <li>Ve a <strong>Ajustes → Accesibilidad → Tocar → Tocar atrás → Doble toque</strong> y selecciona <strong>Evaluar Viaje</strong>.</li>
+          </ol>
+          <p class="helper-text">Cuando te llegue un viaje, toca dos veces atrás de tu iPhone 13 y se abrirá el semáforo con el cálculo listo. En la carpeta <code>ios-shortcut/</code> también tienes la guía para mostrar una <strong>notificación directa sin salir de Uber/DiDi</strong>.</p>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Probar URL con ejemplo</span>
+          <button type="button" class="btn-secondary" id="btnLoadSample">Cargar oferta de ejemplo</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navegación inferior -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-tab="tab-calc">
+        <span class="nav-icon">🚦</span>
+        <span>Semáforo</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-history">
+        <span class="nav-icon">📋</span>
+        <span>Historial</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-settings">
+        <span class="nav-icon">⚙️</span>
+        <span>Metas</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-ios">
+        <span class="nav-icon">⚡</span>
+        <span>Atajo iOS</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
