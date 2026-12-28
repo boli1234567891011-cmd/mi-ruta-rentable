@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mi Ruta Rentable"
+            android:text="Mi Ruta Rentable v2.0"
             android:textColor="@color/text_primary"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -23,11 +23,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:layout_marginBottom="16dp"
-            android:text="Personal · Gratis · Overlay automático para Android"
+            android:text="Chile (CLP) · Uber · Uber Eats · DiDi · Cabify · inDrive · Rappi · Clouder"
             android:textColor="@color/text_muted"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
-        <!-- Permisos -->
+        <!-- Estado y filtro anti-falsos positivos -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,16 +38,34 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1. Permisos necesarios"
+                android:text="1. Detector inteligente"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <Switch
+                android:id="@+id/swDetectorEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:checked="true"
+                android:text="Detector automático activo"
+                android:textColor="@color/text_primary" />
+
+            <Switch
+                android:id="@+id/swStrictMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:checked="true"
+                android:text="Solo ofertas reales (ignora ganancias/historial)"
+                android:textColor="@color/text_primary" />
 
             <TextView
                 android:id="@+id/txtPermStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="10dp"
                 android:layout_marginBottom="10dp"
                 android:text="Verificando permisos..."
                 android:textColor="@color/text_muted"
@@ -67,6 +85,35 @@
                 android:text="Activar lectura de pantalla (Accesibilidad)" />
         </LinearLayout>
 
+        <!-- Última oferta real detectada -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@color/surface_dark"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2. Última oferta real detectada"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtLastDetection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#0B1120"
+                android:padding="10dp"
+                android:text="Sin ofertas reales detectadas todavía."
+                android:textColor="#CBD5E1"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <!-- Configuración -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -80,7 +127,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:text="2. Tus metas y costos"
+                android:text="3. Tus metas y costos (CLP)"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -107,6 +154,20 @@
                 android:textSize="12sp" />
             <EditText
                 android:id="@+id/etMinPerHour"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Tarifa mínima para activar lectura ($ CLP)"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+            <EditText
+                android:id="@+id/etMinFareClp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="numberDecimal"
@@ -190,7 +251,7 @@
                 android:text="Guardar configuración" />
         </LinearLayout>
 
-        <!-- Simulador -->
+        <!-- Simulador manual -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -202,18 +263,26 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="3. Probar semáforo flotante"
+                android:layout_marginBottom="4dp"
+                android:text="4. Simulador manual (solo prueba)"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Úsalo solo para ver cómo luce la tarjeta. No afecta la detección real."
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
 
             <EditText
                 android:id="@+id/etTestOffer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Ej: UberX $5.800 · 4 min (1,6 km) · 13 min (6,2 km)"
-                android:text="UberX $5.800 · 4 min (1,6 km) · 13 min (6,2 km)"
+                android:hint="Ej: Uber Eats $4.800 · 4 min (1,2 km) · 12 min (4,5 km)"
+                android:text="Uber Eats $4.800 · 4 min (1,2 km) · 12 min (4,5 km) · Aceptar"
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_muted" />
 
@@ -222,7 +291,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Mostrar tarjeta flotante de prueba" />
+                android:text="Probar tarjeta flotante" />
         </LinearLayout>
 
     </LinearLayout>
