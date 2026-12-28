@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Mi Ruta Rentable</string>
+    <string name="accessibility_service_label">Mi Ruta Rentable (Lector de ofertas)</string>
+    <string name="accessibility_service_description">Lee automáticamente la tarifa, distancia y tiempo de ofertas en Uber, DiDi, Cabify e inDrive para mostrar el semáforo de rentabilidad flotante.</string>
+</resources>
