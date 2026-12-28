@@ -22,13 +22,14 @@ class OverlayManager(private val context: Context) {
     private val autoDismissRunnable = Runnable { dismiss() }
     private val numberFormat = NumberFormat.getIntegerInstance(Locale("es", "CL"))
 
-    fun show(result: EvaluationResult, durationSeconds: Int) {
+    fun show(platform: String, result: EvaluationResult, durationSeconds: Int) {
         if (!Settings.canDrawOverlays(context)) return
 
         mainHandler.post {
             dismiss()
 
             val view = LayoutInflater.from(context).inflate(R.layout.overlay_signal, null)
+            val txtPlatform = view.findViewById<TextView>(R.id.txtPlatformTag)
             val txtBadge = view.findViewById<TextView>(R.id.txtBadge)
             val txtRates = view.findViewById<TextView>(R.id.txtOverlayRates)
             val txtDetails = view.findViewById<TextView>(R.id.txtOverlayDetails)
@@ -43,16 +44,18 @@ class OverlayManager(private val context: Context) {
             val bg = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 28f
-                setColor(Color.parseColor("#EC0B1120"))
+                setColor(Color.parseColor("#F00B1120"))
                 setStroke(6, borderColor)
             }
             view.background = bg
 
+            txtPlatform.text = platform
             txtBadge.text = result.label
             txtBadge.setTextColor(borderColor)
 
             txtRates.text = "$${fmt(result.perKm)}/km  ·  $${fmt(result.perHour)}/h"
-            txtDetails.text = "Neto: $${fmt(result.netProfit)}  ·  ${String.format(Locale.US, "%.1f", result.totalKm)} km  ·  ${result.totalMin.toInt()} min"
+            val timePart = if (result.totalMin > 0) "  ·  ${result.totalMin.toInt()} min" else ""
+            txtDetails.text = "Neto: $${fmt(result.netProfit)}  ·  ${String.format(Locale.US, "%.1f", result.totalKm)} km$timePart"
 
             btnClose.setOnClickListener { dismiss() }
 
