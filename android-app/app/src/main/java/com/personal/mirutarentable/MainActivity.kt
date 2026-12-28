@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -15,9 +16,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: PrefsManager
     private lateinit var overlayManager: OverlayManager
 
+    private lateinit var swDetectorEnabled: Switch
+    private lateinit var swStrictMode: Switch
     private lateinit var txtPermStatus: TextView
+    private lateinit var txtLastDetection: TextView
     private lateinit var etMinPerKm: EditText
     private lateinit var etMinPerHour: EditText
+    private lateinit var etMinFareClp: EditText
     private lateinit var etFuelPrice: EditText
     private lateinit var etFuelKmPerL: EditText
     private lateinit var etWearPerKm: EditText
@@ -32,9 +37,13 @@ class MainActivity : AppCompatActivity() {
         prefs = PrefsManager(this)
         overlayManager = OverlayManager(this)
 
+        swDetectorEnabled = findViewById(R.id.swDetectorEnabled)
+        swStrictMode = findViewById(R.id.swStrictMode)
         txtPermStatus = findViewById(R.id.txtPermStatus)
+        txtLastDetection = findViewById(R.id.txtLastDetection)
         etMinPerKm = findViewById(R.id.etMinPerKm)
         etMinPerHour = findViewById(R.id.etMinPerHour)
+        etMinFareClp = findViewById(R.id.etMinFareClp)
         etFuelPrice = findViewById(R.id.etFuelPrice)
         etFuelKmPerL = findViewById(R.id.etFuelKmPerL)
         etWearPerKm = findViewById(R.id.etWearPerKm)
@@ -43,6 +52,9 @@ class MainActivity : AppCompatActivity() {
         etTestOffer = findViewById(R.id.etTestOffer)
 
         loadConfigIntoUi()
+
+        swDetectorEnabled.setOnCheckedChangeListener { _, _ -> saveConfigFromUi() }
+        swStrictMode.setOnCheckedChangeListener { _, _ -> saveConfigFromUi() }
 
         findViewById<Button>(R.id.btnGrantOverlay).setOnClickListener {
             val intent = Intent(
@@ -58,7 +70,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSaveSettings).setOnClickListener {
             saveConfigFromUi()
-            Toast.makeText(this, "Configuración guardada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Configuración v2.0 guardada", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btnTestOverlay).setOnClickListener {
@@ -66,20 +78,21 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Primero activa el permiso de ventana flotante", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            val offer = OfferParser.parse(etTestOffer.text.toString())
+            val offer = OfferParser.parse(etTestOffer.text.toString(), strictMode = false)
             if (offer == null) {
                 Toast.makeText(this, "No se detectó tarifa o distancia en el texto", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val config = saveConfigFromUi()
             val result = ProfitCalculator.evaluate(offer, config)
-            overlayManager.show(result, config.overlaySeconds)
+            overlayManager.show("PRUEBA · ${offer.platform}", result, config.overlaySeconds)
         }
     }
 
     override fun onResume() {
         super.onResume()
         updatePermissionStatus()
+        txtLastDetection.text = prefs.loadLastLog()
     }
 
     private fun updatePermissionStatus() {
@@ -97,24 +110,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadConfigIntoUi() {
         val cfg = prefs.load()
-        etMinPerKm.setText(cfg.minPerKm.toString())
-        etMinPerHour.setText(cfg.minPerHour.toString())
-        etFuelPrice.setText(cfg.fuelPricePerLiter.toString())
+        swDetectorEnabled.isChecked = cfg.detectorEnabled
+        swStrictMode.isChecked = cfg.strictOfferMode
+        etMinPerKm.setText(cfg.minPerKm.toInt().toString())
+        etMinPerHour.setText(cfg.minPerHour.toInt().toString())
+        etMinFareClp.setText(cfg.minFareClp.toInt().toString())
+        etFuelPrice.setText(cfg.fuelPricePerLiter.toInt().toString())
         etFuelKmPerL.setText(cfg.fuelKmPerLiter.toString())
-        etWearPerKm.setText(cfg.wearPerKm.toString())
+        etWearPerKm.setText(cfg.wearPerKm.toInt().toString())
         etCommission.setText(cfg.commissionPct.toString())
         etOverlaySeconds.setText(cfg.overlaySeconds.toString())
     }
 
     private fun saveConfigFromUi(): DriverConfig {
         val cfg = DriverConfig(
+            detectorEnabled = swDetectorEnabled.isChecked,
+            strictOfferMode = swStrictMode.isChecked,
             minPerKm = etMinPerKm.text.toString().toDoubleOrNull() ?: 500.0,
             minPerHour = etMinPerHour.text.toString().toDoubleOrNull() ?: 8000.0,
+            minFareClp = etMinFareClp.text.toString().toDoubleOrNull() ?: 500.0,
             fuelPricePerLiter = etFuelPrice.text.toString().toDoubleOrNull() ?: 1300.0,
             fuelKmPerLiter = etFuelKmPerL.text.toString().toDoubleOrNull() ?: 12.0,
             wearPerKm = etWearPerKm.text.toString().toDoubleOrNull() ?: 50.0,
             commissionPct = etCommission.text.toString().toDoubleOrNull() ?: 0.0,
-            overlaySeconds = etOverlaySeconds.text.toString().toIntOrNull() ?: 10
+            overlaySeconds = etOverlaySeconds.text.toString().toIntOrNull() ?: 12
         )
         prefs.save(cfg)
         return cfg
