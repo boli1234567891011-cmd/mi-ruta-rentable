@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mi Ruta Rentable v2.0"
+            android:text="Mi Ruta Rentable v2.1"
             android:textColor="@color/text_primary"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -281,8 +281,8 @@
                 android:id="@+id/etTestOffer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Ej: Uber Eats $4.800 · 4 min (1,2 km) · 12 min (4,5 km)"
-                android:text="Uber Eats $4.800 · 4 min (1,2 km) · 12 min (4,5 km) · Aceptar"
+                android:hint="Ej: Entrega · Exclusivo · CLP2,935 · Total: 31 min (8.0 km) · Aceptar"
+                android:text="Entrega · Exclusivo · CLP2,935 · Total: 31 min (8.0 km) · Aceptar"
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_muted" />
 
