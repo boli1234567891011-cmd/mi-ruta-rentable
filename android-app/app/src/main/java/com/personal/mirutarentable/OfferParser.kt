@@ -34,12 +34,12 @@ object OfferParser {
     private val OFFER_KEYWORDS = listOf(
         "aceptar", "rechazar", "ignorar", "declinar", "ofrecer",
         "nueva solicitud", "nuevo pedido", "nueva entrega", "nuevo viaje",
-        "viaje exclusivo", "pedido exclusivo", "solicitud de viaje",
+        "viaje exclusivo", "pedido exclusivo", "exclusivo", "solicitud de viaje",
         "accept", "decline", "reject", "exclusive", "match",
         "trip radar", "solicitar", "tomar viaje", "tomar pedido",
-        "entrega en", "recoger en", "punto de recogida", "punto de entrega",
-        "incluye propina", "tarifa estimada", "ganancia estimada",
-        "propina incluida", "viaje con", "envio", "reparto", "ver detalles"
+        "entrega", "flash", "paquete", "recoger en", "punto de recogida",
+        "punto de entrega", "incluye propina", "tarifa estimada",
+        "ganancia estimada", "propina incluida", "viaje con", "envio", "reparto"
     )
 
     // Pantallas que NO son ofertas (evita falsos positivos con ganancias del día o historial)
@@ -53,17 +53,17 @@ object OfferParser {
         "estadisticas", "deposito", "pagos realizados"
     )
 
-    // Patrones de precio en CLP (ej: $4.500, CLP 5.200, $ 12.800)
+    // Soporta CLP con punto O coma de miles: CLP2,935 | CLP 2.935 | $4.500 | $4,500 | $4500
     private val priceRegex = Regex(
-        """(?:\$|CLP)\s*([\d]{1,3}(?:\.[\d]{3})+|\d{3,6})(?![\d.,]*\s*(?:km|m|min))""",
+        """(?:\$|CLP)\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,6})(?![\d.,]*\s*(?:km|m|min))""",
         RegexOption.IGNORE_CASE
     )
 
-    // Patrones de distancia: km y también metros (común en Uber Eats / Rappi)
+    // Distancias: km (con punto o coma decimal: 8.0 km / 8,0 km) y metros (800 m)
     private val kmRegex = Regex("""([\d]+(?:[.,][\d]+)?)\s*(?:km|kms|kilometros?)\b""", RegexOption.IGNORE_CASE)
     private val meterRegex = Regex("""(\d{2,4})\s*(?:m|mts|metros?)\b""", RegexOption.IGNORE_CASE)
 
-    // Patrones de tiempo en minutos
+    // Tiempo en minutos
     private val minRegex = Regex("""(\d{1,3})\s*(?:min|mins|minutos?)\b""", RegexOption.IGNORE_CASE)
 
     private fun normalize(text: String): String {
@@ -90,13 +90,41 @@ object OfferParser {
         return s.toDoubleOrNull() ?: 0.0
     }
 
+    /**
+     * Detecta la plataforma y el tipo de servicio real.
+     * Importante: en Chile, Uber Eats y Uber Flash llegan dentro de la app Uber Driver (com.ubercab.driver).
+     */
     fun detectPlatform(packageName: String?, normalizedText: String): String {
-        packageName?.let { pkg ->
-            SUPPORTED_PACKAGES[pkg]?.let { return it }
+        val pkgLabel = packageName?.let { SUPPORTED_PACKAGES[it] }
+
+        if (pkgLabel == "UBER" || pkgLabel == "UBER EATS" || normalizedText.contains("uber")) {
+            return when {
+                normalizedText.contains("uber eats") ||
+                    normalizedText.contains("entrega") ||
+                    normalizedText.contains("comida") ||
+                    normalizedText.contains("restaurante") ||
+                    normalizedText.contains("delivery") -> "UBER EATS"
+                normalizedText.contains("flash") ||
+                    normalizedText.contains("paquete") ||
+                    normalizedText.contains("envio") -> "UBER FLASH"
+                normalizedText.contains("comfort") -> "UBER COMFORT"
+                normalizedText.contains("black") -> "UBER BLACK"
+                normalizedText.contains("moto") -> "UBER MOTO"
+                else -> "UBER"
+            }
         }
+
+        if (pkgLabel != null) {
+            return when {
+                pkgLabel == "DIDI" && normalizedText.contains("entrega") -> "DIDI ENTREGA"
+                pkgLabel == "DIDI" && normalizedText.contains("moto") -> "DIDI MOTO"
+                else -> pkgLabel
+            }
+        }
+
         return when {
             normalizedText.contains("uber eats") -> "UBER EATS"
-            normalizedText.contains("uber") -> "UBER"
+            normalizedText.contains("uber flash") || normalizedText.contains("flash") -> "UBER FLASH"
             normalizedText.contains("didi") -> "DIDI"
             normalizedText.contains("cabify") -> "CABIFY"
             normalizedText.contains("indrive") || normalizedText.contains("indriver") -> "INDRIVE"
@@ -107,10 +135,6 @@ object OfferParser {
         }
     }
 
-    /**
-     * Analiza las líneas de texto de una pantalla.
-     * Si [strictMode] es true, exige palabras de una oferta real y descarta pantallas de ganancias/historial.
-     */
     fun parse(
         lines: List<String>,
         packageName: String? = null,
@@ -123,27 +147,26 @@ object OfferParser {
         val joined = cleanLines.joinToString(" · ")
         val norm = normalize(joined)
 
-        // 1. Bloquear pantallas de resumen/billetera/historial (solo en modo estricto)
         if (strictMode) {
             val matchedBlocked = BLOCKED_SCREEN_KEYWORDS.firstOrNull { norm.contains(it) }
             val hasStrongAccept = norm.contains("aceptar") || norm.contains("rechazar") ||
-                norm.contains("accept") || norm.contains("decline") || norm.contains("nueva solicitud") ||
-                norm.contains("viaje exclusivo") || norm.contains("nuevo pedido")
+                norm.contains("accept") || norm.contains("decline") ||
+                norm.contains("exclusivo") || norm.contains("nueva solicitud") ||
+                norm.contains("nuevo pedido")
             if (matchedBlocked != null && !hasStrongAccept) {
                 return null
             }
 
-            // 2. Exigir al menos una señal real de oferta entrante
-            val matchedOffer = OFFER_KEYWORDS.firstOrNull { norm.contains(it) } ?: return null
-            if (matchedOffer.isEmpty()) return null
+            // En modo estricto exigir señal real de oferta
+            OFFER_KEYWORDS.firstOrNull { norm.contains(it) } ?: return null
         }
 
-        // 3. Extraer precios válidos en CLP (ignorando líneas de "saldo", "hoy", "bono")
+        // Extraer tarifa CLP ignorando líneas de saldo/ganancia acumulada
         val fareCandidates = mutableListOf<Double>()
         for (line in cleanLines) {
             val lineNorm = normalize(line)
             if (lineNorm.contains("saldo") || lineNorm.contains("billetera") ||
-                lineNorm.contains("hoy") || lineNorm.contains("semanal") ||
+                lineNorm.contains("ganancias de hoy") || lineNorm.contains("semanal") ||
                 lineNorm.contains("acumulado")
             ) {
                 continue
@@ -157,14 +180,13 @@ object OfferParser {
         }
         val fare = fareCandidates.maxOrNull() ?: return null
 
-        // 4. Extraer distancias (km y metros)
+        // Extraer distancias (km y metros)
         val kms = mutableListOf<Double>()
         for (line in cleanLines) {
             kmRegex.findAll(line).forEach { m ->
                 val v = parseLocalizedNumber(m.groupValues[1])
                 if (v in 0.1..200.0) kms.add(v)
             }
-            // Solo convertir metros si la línea no menciona ya km
             if (!kmRegex.containsMatchIn(line)) {
                 meterRegex.findAll(line).forEach { m ->
                     val meters = parseLocalizedNumber(m.groupValues[1])
@@ -173,7 +195,7 @@ object OfferParser {
             }
         }
 
-        // 5. Extraer tiempos en minutos
+        // Extraer tiempos en minutos
         val mins = mutableListOf<Double>()
         for (line in cleanLines) {
             minRegex.findAll(line).forEach { m ->
@@ -182,18 +204,17 @@ object OfferParser {
             }
         }
 
-        // Debe existir al menos distancia y tiempo, o en modo estricto una distancia válida
         if (kms.isEmpty() && mins.isEmpty()) return null
         if (strictMode && kms.isEmpty()) return null
 
-        val pickupKm = if (kms.size >= 2) kms[0] else 0.0
-        val tripKm = if (kms.size >= 2) kms[1] else kms.firstOrNull() ?: 0.0
+        val hasTotalLabel = norm.contains("total:")
+        val pickupKm = if (kms.size >= 2 && !hasTotalLabel) kms[0] else 0.0
+        val tripKm = if (kms.size >= 2 && !hasTotalLabel) kms[1] else kms.firstOrNull() ?: 0.0
 
-        val pickupMin = if (mins.size >= 2) mins[0] else 0.0
-        val tripMin = if (mins.size >= 2) mins[1] else mins.firstOrNull() ?: 0.0
+        val pickupMin = if (mins.size >= 2 && !hasTotalLabel) mins[0] else 0.0
+        val tripMin = if (mins.size >= 2 && !hasTotalLabel) mins[1] else mins.firstOrNull() ?: 0.0
 
         val totalKm = pickupKm + tripKm
-        // Filtro anti-basura: si la tarifa por km es absurdamente alta (> $15.000/km en CLP), probablemente fue ruido
         if (totalKm > 0.0 && (fare / totalKm) > 15_000.0) return null
 
         val platform = detectPlatform(packageName, norm)
@@ -210,7 +231,6 @@ object OfferParser {
         )
     }
 
-    /** Compatibilidad para pruebas manuales con un solo String */
     fun parse(text: String, strictMode: Boolean = false): ParsedOffer? {
         val lines = text.split("\n", "·", "|").map { it.trim() }.filter { it.isNotEmpty() }
         return parse(lines = lines, packageName = null, strictMode = strictMode)
